@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IOE421 Arena · Semester league</title>
+<link rel="icon" href="factsh-logo-black.png">
+<link rel="stylesheet" href="arena.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">IOE421 Arena · Semester league<small>Points from every finished game, by roll number</small></div>
+  <img src="factsh-logo-black.png" alt="FACTS-H Lab">
+</header>
+<main>
+  <div class="card"><table class="board" id="t"><tr><th>#</th><th>Name</th><th>Roll</th><th style="text-align:right">Games</th><th style="text-align:right">Points</th></tr></table></div>
+  <p class="muted">Updated live. <a href="index.html">Join a game</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(async function () {
+  const A = window.Arena, t = document.getElementById("t");
+  async function load() {
+    try {
+      const rows = await A.rpc("ioe_season", { p_limit: 50 });
+      t.querySelectorAll("tr.r").forEach((r) => r.remove());
+      rows.forEach((r) => t.insertAdjacentHTML("beforeend",
+        `<tr class="r"><td>${r.rank}</td><td>${A.esc(r.name)}</td><td>${A.esc(r.roll)}</td><td class="num">${r.games}</td><td class="num">${r.total}</td></tr>`));
+    } catch (e) { t.insertAdjacentHTML("afterend", `<p class="msg err">${A.esc(e.message)}</p>`); }
+  }
+  load(); setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>
