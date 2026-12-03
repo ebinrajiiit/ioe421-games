@@ -12,6 +12,10 @@
   const keyFor = (c) => { try { return localStorage.getItem("ioe_host_" + c); } catch (e) { return null; } };
 
   // ------------------------------------------------------------ choose a game
+  // Where each game is played in the 2-lecture + 1-lab timetable (keyed by the original session number).
+  const SLOT = {1: "Lab 1", 2: "Lab 1", 7: "Lecture 5", 13: "Lab 5", 19: "Lab 7", 21: "Lab 8", 22: "Lecture 14",
+    24: "Lab 9", 27: "Lecture 17", 29: "Lab 10", 33: "Lab 12", 36: "Lab 13", 38: "Lecture 25", 40: "Lecture 27",
+    41: "Lab 14", 42: "Lecture 28"};
   async function showPicker(msg) {
     app.innerHTML = `<h1>Choose a game</h1><p class="muted">Opening a game creates a room code. Students join on their phones or laptops, in the room or online.</p>
       <div class="msg err">${A.esc(msg || "")}</div><div class="games-list"></div>`;
@@ -20,7 +24,7 @@
     if (error) { list.innerHTML = `<p class="msg err">${A.esc(error.message)}</p>`; return; }
     data.forEach((g) => {
       const c = A.el(`<div class="card"><div><h3>${A.esc(g.title)}</h3>
-        <div class="muted">${g.session ? "Session " + g.session : ""}${g.unit ? " · Unit " + g.unit : ""} · ${A.esc(g.blurb || "")}</div></div>
+        <div class="muted">${g.session ? (SLOT[g.session] || "Session " + g.session) : ""}${g.unit ? " · Unit " + g.unit : ""} · ${A.esc(g.blurb || "")}</div></div>
         <button>Open room</button></div>`);
       c.querySelector("button").addEventListener("click", async () => {
         try {
