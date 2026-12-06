@@ -56,8 +56,8 @@ header .sp{flex:1}
 .stars i.on{color:#c79c12}
 </style>
 <main id="hub">
-<div class="tale"><svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><h2>Meet Asha</h2>
-<p>Asha runs a chai stall on platform 1 of a busy railway junction, where passengers from every corner of India stop for a cup. She is famous for one trick: she finishes your order before you have finished saying it. “One strong tea, less…” “…sugar!” A language model does exactly what Asha does: it guesses the next word. Every game here is a day at her stall: how she listens, how she learns from her mistakes, how she writes her order slips, and how she copes with the festival rush, when three trains pull in at once.</p>
+<div class="tale"><svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><h2>Meet Kiran</h2>
+<p>Kiran runs a chai stall on platform 1 of a busy railway junction, where passengers from every corner of India stop for a cup. Kiran is famous for one trick: finishing your order before you have finished saying it. “One strong tea, less…” “…sugar!” A language model does exactly what Kiran does: it guesses the next word. Every game here is a day at Kiran’s stall: how Kiran listens, learns from mistakes, writes order slips, and copes with the festival rush, when three trains pull in at once.</p>
 <details><summary>The story across all 28 lectures</summary><ol id="storymap"></ol></details></div></div>
 <p class="intro">One game for each lecture. Each game has a few levels; finish a level to earn up to three stars, and read what the level was teaching. Your progress is saved in this browser.</p>
 <div id="units"></div>
@@ -179,7 +179,7 @@ header .sp{flex:1}
 /* ---------------- framework ---------------- */
 const GAMES = [];
 const UNITS = [{"n": 1, "title": "Unit 1 · The transformer"}, {"n": 2, "title": "Unit 2 · Training and alignment"}, {"n": 3, "title": "Unit 3 · Tokens and data"}, {"n": 4, "title": "Unit 4 · Positions and efficient attention"}, {"n": 5, "title": "Unit 5 · Compute, scaling and parallelism"}];
-const PLANNED = [{"lec": 8, "unit": 1, "title": "Arrow Trainer", "lecTitle": "A Forward Pass, the Loss and One Gradient Step", "story": "She guessed vada, the customer wanted dosa: a small nudge to her instinct."}];
+const PLANNED = [{"lec": 8, "unit": 1, "title": "Arrow Trainer", "lecTitle": "A Forward Pass, the Loss and One Gradient Step", "story": "Kiran guessed vada, the customer wanted dosa: a small nudge to the instinct."}];
 const SINGLE = "l08";
 const SVGNS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent){
@@ -234,6 +234,24 @@ function wrapText(t, s, n, lh){
   if (line) put(line);
   return k;
 }
+// plotting frame: maps data to board coordinates (optionally log axes)
+function plot(parent, x, y, w, h, x0, x1, y0, y1, o){
+  o = o || {};
+  const lx = v => o.xlog ? Math.log10(v) : v, ly = v => o.ylog ? Math.log10(v) : v;
+  const X = v => x + (lx(v) - lx(x0)) / (lx(x1) - lx(x0)) * w;
+  const Y = v => y + h - (ly(v) - ly(y0)) / (ly(y1) - ly(y0)) * h;
+  const xinv = px => { const t = lx(x0) + (px - x) / w * (lx(x1) - lx(x0)); return o.xlog ? Math.pow(10, t) : t; };
+  const yinv = py => { const t = ly(y0) + (y + h - py) / h * (ly(y1) - ly(y0)); return o.ylog ? Math.pow(10, t) : t; };
+  el('line', {x1: x, y1: y + h, x2: x + w, y2: y + h, class: 'lnm'}, parent);
+  el('line', {x1: x, y1: y, x2: x, y2: y + h, class: 'lnm'}, parent);
+  if (o.xlabel) el('text', {x: x + w / 2, y: y + h + 38, 'text-anchor': 'middle', 'font-size': 15, class: 'm', text: o.xlabel}, parent);
+  if (o.ylabel) el('text', {x: x + 4, y: y - 8, 'font-size': 15, class: 'm', text: o.ylabel}, parent);
+  const path = (pts, attrs) => el('path', Object.assign({d: pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), fill: 'none'}, attrs || {class: 'ln'}), parent);
+  return {X, Y, xinv, yinv, path};
+}
+function txt(parent, x, y, s, size, cls, anchor){ return el('text', {x, y, 'font-size': size || 18, class: cls || '', 'text-anchor': anchor || 'start', text: s}, parent); }
+// simple seeded random for repeatable boards
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function starsHTML(n){ return '<span class="stars">' + [0,1,2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('') + '</span>'; }
 
 let SAVE = {};
@@ -290,7 +308,7 @@ function openLevel(g, li){
   $('levels').innerHTML = g.levels.map((l, i) => `<button class="${i===li?'on':''}" data-i="${i}">Level ${i+1}: ${esc(l.name)} ${starsHTML(best(g.id, i))}</button>`).join('');
   $('goal').innerHTML = '<b>Goal.</b> ' + rich(L.goal);
   $('story').style.display = L.story ? '' : 'none';
-  $('story').innerHTML = L.story ? `<svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><span class="who">At Asha’s chai stall</span>${rich(L.story)}</div>` : '';
+  $('story').innerHTML = L.story ? `<svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><span class="who">At Kiran’s chai stall</span>${rich(L.story)}</div>` : '';
   const svg = $('board'); svg.innerHTML = ''; arrowDefs(svg);
   const narrow = isNarrow();
   svg.setAttribute('viewBox', `0 0 ${narrow ? 400 : 800} ${L.height || 460}`);
@@ -309,8 +327,9 @@ function openLevel(g, li){
       const w = document.createElement('label');
       w.innerHTML = `<span>${rich(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val"></span>`;
       const inp = w.querySelector('input'), v = w.querySelector('.val');
-      const upd = () => { v.textContent = fmt(+inp.value, dp === undefined ? 2 : dp); fn(+inp.value); };
-      inp.addEventListener('input', upd); $('panel').appendChild(w); v.textContent = fmt(val, dp === undefined ? 2 : dp);
+      const disp = typeof dp === 'function' ? dp : x => fmt(x, dp === undefined ? 2 : dp);
+      const upd = () => { v.textContent = disp(+inp.value); fn(+inp.value); };
+      inp.addEventListener('input', upd); $('panel').appendChild(w); v.textContent = disp(val);
       return {get: () => +inp.value, set: x => { inp.value = x; upd(); }, el: inp};
     },
     win: (stars, msg) => {
@@ -322,7 +341,7 @@ function openLevel(g, li){
     },
     again: () => { done = false; }
   };
-  ctx.button('Start this level again', () => openLevel(g, li));
+  ctx.button('Start again', () => openLevel(g, li));
   if (L.hint) ctx.button('Hint', () => { $('hintbox').innerHTML = rich('Hint: ' + L.hint); });
   L.setup(ctx);
 }
@@ -364,11 +383,11 @@ GAMES.push({
   id: 'l08', lec: 8, title: 'Arrow Trainer',
   hook: 'Be the optimiser: move the output arrows by hand to fix a wrong prediction, then compare with the gradient.',
   levels: [
-    {story: "Asha guessed vada, but Arjun wanted dosa. Next time she nudges her instinct for dosa a little **towards** what she heard from Arjun. That nudge is a gradient step.", name: 'Fix one prediction', goal: 'After “Arjun eats …” the hidden vector is the blue arrow $h$. Each word’s score is its arrow dotted with $h$. Move **dosa**’s arrow (inside its dashed circle) until $p(\\text{dosa})\\ge0.7$, using as **short** a move as you can.',
+    {story: "Kiran guessed vada, but Arjun wanted dosa. Next time Kiran nudges the instinct for dosa a little **towards** what was heard from Arjun. That nudge is a gradient step.", name: 'Fix one prediction', goal: 'After “Arjun eats …” the hidden vector is the blue arrow $h$. Each word’s score is its arrow dotted with $h$. Move **dosa**’s arrow (inside its dashed circle) until $p(\\text{dosa})\\ge0.7$, using as **short** a move as you can.',
      hint: 'The score $u\\cdot h$ grows fastest if you move $u$ in the same direction as $h$.',
      learn: 'The gradient of the loss with respect to the correct word’s row is $-(1-p)\\,h$, so gradient descent moves the row **along $h$**: the shortest way to raise the score. The wrong words’ rows are pushed away from $h$ in proportion to their probabilities.',
      setup: ctx => trainer(ctx, 1)},
-    {story: "Two customers at once: Arjun wants dosa, Priya wants chai. Asha’s adjustment has to suit both: a **batch**.", name: 'A batch of two', goal: 'Now train on two examples at once. “Arjun eats …” (blue $h_1$) should give **dosa**; “Priya drinks …” (pink $h_2$) should give **chai**. Move any arrows (each inside its circle) until both reach **50%**.',
+    {story: "Two customers at once: Arjun wants dosa, Priya wants chai. Kiran’s adjustment has to suit both: a **batch**.", name: 'A batch of two', goal: 'Now train on two examples at once. “Arjun eats …” (blue $h_1$) should give **dosa**; “Priya drinks …” (pink $h_2$) should give **chai**. Move any arrows (each inside its circle) until both reach **50%**.',
      hint: 'Move chai towards $h_2$ and dosa towards $h_1$, and move vada away from both. Watch how fixing one example affects the other.',
      learn: 'A training step adds up the gradients of all examples in the batch. Each example pulls the arrows its own way, and the update is a **compromise** that improves them together. That is why we train on batches, not one example at a time.',
      setup: ctx => trainer(ctx, 2)}

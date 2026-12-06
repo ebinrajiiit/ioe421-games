@@ -56,8 +56,8 @@ header .sp{flex:1}
 .stars i.on{color:#c79c12}
 </style>
 <main id="hub">
-<div class="tale"><svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><h2>Meet Asha</h2>
-<p>Asha runs a chai stall on platform 1 of a busy railway junction, where passengers from every corner of India stop for a cup. She is famous for one trick: she finishes your order before you have finished saying it. “One strong tea, less…” “…sugar!” A language model does exactly what Asha does: it guesses the next word. Every game here is a day at her stall: how she listens, how she learns from her mistakes, how she writes her order slips, and how she copes with the festival rush, when three trains pull in at once.</p>
+<div class="tale"><svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><h2>Meet Kiran</h2>
+<p>Kiran runs a chai stall on platform 1 of a busy railway junction, where passengers from every corner of India stop for a cup. Kiran is famous for one trick: finishing your order before you have finished saying it. “One strong tea, less…” “…sugar!” A language model does exactly what Kiran does: it guesses the next word. Every game here is a day at Kiran’s stall: how Kiran listens, learns from mistakes, writes order slips, and copes with the festival rush, when three trains pull in at once.</p>
 <details><summary>The story across all 28 lectures</summary><ol id="storymap"></ol></details></div></div>
 <p class="intro">One game for each lecture. Each game has a few levels; finish a level to earn up to three stars, and read what the level was teaching. Your progress is saved in this browser.</p>
 <div id="units"></div>
@@ -179,7 +179,7 @@ header .sp{flex:1}
 /* ---------------- framework ---------------- */
 const GAMES = [];
 const UNITS = [{"n": 1, "title": "Unit 1 · The transformer"}, {"n": 2, "title": "Unit 2 · Training and alignment"}, {"n": 3, "title": "Unit 3 · Tokens and data"}, {"n": 4, "title": "Unit 4 · Positions and efficient attention"}, {"n": 5, "title": "Unit 5 · Compute, scaling and parallelism"}];
-const PLANNED = [{"lec": 2, "unit": 1, "title": "Perplexity Golf", "lecTitle": "Generating Text and Measuring Error", "story": "Betting on a customer’s next word; her surprise when she is wrong is the loss."}];
+const PLANNED = [{"lec": 2, "unit": 1, "title": "Perplexity Golf", "lecTitle": "Generating Text and Measuring Error", "story": "Betting on a customer’s next word; the surprise at being wrong is the loss."}];
 const SINGLE = "l02";
 const SVGNS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent){
@@ -234,6 +234,24 @@ function wrapText(t, s, n, lh){
   if (line) put(line);
   return k;
 }
+// plotting frame: maps data to board coordinates (optionally log axes)
+function plot(parent, x, y, w, h, x0, x1, y0, y1, o){
+  o = o || {};
+  const lx = v => o.xlog ? Math.log10(v) : v, ly = v => o.ylog ? Math.log10(v) : v;
+  const X = v => x + (lx(v) - lx(x0)) / (lx(x1) - lx(x0)) * w;
+  const Y = v => y + h - (ly(v) - ly(y0)) / (ly(y1) - ly(y0)) * h;
+  const xinv = px => { const t = lx(x0) + (px - x) / w * (lx(x1) - lx(x0)); return o.xlog ? Math.pow(10, t) : t; };
+  const yinv = py => { const t = ly(y0) + (y + h - py) / h * (ly(y1) - ly(y0)); return o.ylog ? Math.pow(10, t) : t; };
+  el('line', {x1: x, y1: y + h, x2: x + w, y2: y + h, class: 'lnm'}, parent);
+  el('line', {x1: x, y1: y, x2: x, y2: y + h, class: 'lnm'}, parent);
+  if (o.xlabel) el('text', {x: x + w / 2, y: y + h + 38, 'text-anchor': 'middle', 'font-size': 15, class: 'm', text: o.xlabel}, parent);
+  if (o.ylabel) el('text', {x: x + 4, y: y - 8, 'font-size': 15, class: 'm', text: o.ylabel}, parent);
+  const path = (pts, attrs) => el('path', Object.assign({d: pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), fill: 'none'}, attrs || {class: 'ln'}), parent);
+  return {X, Y, xinv, yinv, path};
+}
+function txt(parent, x, y, s, size, cls, anchor){ return el('text', {x, y, 'font-size': size || 18, class: cls || '', 'text-anchor': anchor || 'start', text: s}, parent); }
+// simple seeded random for repeatable boards
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function starsHTML(n){ return '<span class="stars">' + [0,1,2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('') + '</span>'; }
 
 let SAVE = {};
@@ -290,7 +308,7 @@ function openLevel(g, li){
   $('levels').innerHTML = g.levels.map((l, i) => `<button class="${i===li?'on':''}" data-i="${i}">Level ${i+1}: ${esc(l.name)} ${starsHTML(best(g.id, i))}</button>`).join('');
   $('goal').innerHTML = '<b>Goal.</b> ' + rich(L.goal);
   $('story').style.display = L.story ? '' : 'none';
-  $('story').innerHTML = L.story ? `<svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><span class="who">At Asha’s chai stall</span>${rich(L.story)}</div>` : '';
+  $('story').innerHTML = L.story ? `<svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><span class="who">At Kiran’s chai stall</span>${rich(L.story)}</div>` : '';
   const svg = $('board'); svg.innerHTML = ''; arrowDefs(svg);
   const narrow = isNarrow();
   svg.setAttribute('viewBox', `0 0 ${narrow ? 400 : 800} ${L.height || 460}`);
@@ -309,8 +327,9 @@ function openLevel(g, li){
       const w = document.createElement('label');
       w.innerHTML = `<span>${rich(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val"></span>`;
       const inp = w.querySelector('input'), v = w.querySelector('.val');
-      const upd = () => { v.textContent = fmt(+inp.value, dp === undefined ? 2 : dp); fn(+inp.value); };
-      inp.addEventListener('input', upd); $('panel').appendChild(w); v.textContent = fmt(val, dp === undefined ? 2 : dp);
+      const disp = typeof dp === 'function' ? dp : x => fmt(x, dp === undefined ? 2 : dp);
+      const upd = () => { v.textContent = disp(+inp.value); fn(+inp.value); };
+      inp.addEventListener('input', upd); $('panel').appendChild(w); v.textContent = disp(val);
       return {get: () => +inp.value, set: x => { inp.value = x; upd(); }, el: inp};
     },
     win: (stars, msg) => {
@@ -322,7 +341,7 @@ function openLevel(g, li){
     },
     again: () => { done = false; }
   };
-  ctx.button('Start this level again', () => openLevel(g, li));
+  ctx.button('Start again', () => openLevel(g, li));
   if (L.hint) ctx.button('Hint', () => { $('hintbox').innerHTML = rich('Hint: ' + L.hint); });
   L.setup(ctx);
 }
@@ -364,7 +383,7 @@ GAMES.push({
   id: 'l02', lec: 2, title: 'Perplexity Golf',
   hook: 'Bet on the next word before it appears. Every surprise costs strokes: lowest perplexity wins.',
   levels: [
-    {story: "You are Asha now. A customer speaks one word at a time; before each word, bet on what comes next. Being sure and right costs nothing. Being sure and wrong (“I said **coffee**!”) costs a lot. Your average surprise is your **perplexity**.", name: 'Bet on each word', goal: 'You are the language model. Before each word appears, drag along the bars to share your chips among four options, then press **Bet**. Finish the sentence with perplexity **2.0 or lower** for three stars.',
+    {story: "You are Kiran now. A customer speaks one word at a time; before each word, bet on what comes next. Being sure and right costs nothing. Being sure and wrong (“I said **coffee**!”) costs a lot. Your average surprise is your **perplexity**.", name: 'Bet on each word', goal: 'You are the language model. Before each word appears, drag along the bars to share your chips among four options, then press **Bet**. Finish the sentence with perplexity **2.0 or lower** for three stars.',
      hint: 'Be bold where only one word makes sense. Where several words could fit (which city?), spread your bets.',
      learn: 'Your loss on a word is $-\\ln p$, where $p$ is what you bet on the right word. Average the losses and raise $e$ to that power: that is **perplexity**, “how many words you were choosing between”. Training a model means lowering exactly this number.',
      setup: ctx => golf(ctx, [
@@ -373,7 +392,7 @@ GAMES.push({
        ['The train to', ['Chennai', 'Mumbai', 'Delhi', 'Kochi'], 0],
        ['The train to Chennai', ['leaves', 'sings', 'under', 'green'], 0],
        ['The train to Chennai leaves at', ['six', 'seven', 'noon', 'the'], 0]], 2.0, 3.0)},
-    {story: "Regulars drop clues. When Anu says “I wanted tea, but…”, Asha knows a change is coming and shifts her bets.", name: 'Read the clues', goal: 'Another sentence, with a twist. Finish with perplexity **2.5 or lower** for three stars.',
+    {story: "Regulars drop clues. When Anu says “I wanted tea, but…”, Kiran knows a change is coming and shifts the bets.", name: 'Read the clues', goal: 'Another sentence, with a twist. Finish with perplexity **2.5 or lower** for three stars.',
      hint: 'Small words like “but” and “instead” warn you that the expected word is not coming.',
      learn: 'A confident wrong bet is the most expensive mistake: betting 1% on the right word costs $-\\ln 0.01\\approx4.6$, while 25% costs only 1.4. This is why language models learn to **spread probability** when the context is unclear, and to commit when it is clear.',
      setup: ctx => golf(ctx, [
@@ -381,7 +400,7 @@ GAMES.push({
        ['Anu wanted tea but she', ['ordered', 'sang', 'blue', 'was'], 0],
        ['Anu wanted tea but she ordered', ['coffee', 'tea', 'a', 'train'], 0],
        ['Anu wanted tea but she ordered coffee', ['instead', 'tea', 'very', 'sky'], 0]], 2.5, 3.5)},
-    {story: "Asha keeps a notebook on the 8:15 express, because a late train means a late crowd. Her best bets for tomorrow are the **proportions in her notebook**: no more confident, no less.", name: 'The train log', goal: 'Study 20 days of the 8:15 express, then choose **one** set of bets for the next 20 days. Get your average loss within **0.01** of the best possible for three stars.',
+    {story: "Kiran keeps a notebook on the 8:15 express, because a late train means a late crowd. The best bets for tomorrow are the **proportions in the notebook**: no more confident, no less.", name: 'The train log', goal: 'Study 20 days of the 8:15 express, then choose **one** set of bets for the next 20 days. Get your average loss within **0.01** of the best possible for three stars.',
      hint: 'Count how often each outcome happened in the log.',
      learn: 'The bets that minimise the average loss are exactly the **true frequencies**. That is why training on the loss $-\\ln p$ teaches a model real probabilities, not just a best guess. The best possible average loss (here about 0.94) is the **entropy**: the uncertainty that no model can remove.',
      setup: ctx => busLog(ctx)}

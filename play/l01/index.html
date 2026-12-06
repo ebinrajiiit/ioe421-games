@@ -56,8 +56,8 @@ header .sp{flex:1}
 .stars i.on{color:#c79c12}
 </style>
 <main id="hub">
-<div class="tale"><svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><h2>Meet Asha</h2>
-<p>Asha runs a chai stall on platform 1 of a busy railway junction, where passengers from every corner of India stop for a cup. She is famous for one trick: she finishes your order before you have finished saying it. “One strong tea, less…” “…sugar!” A language model does exactly what Asha does: it guesses the next word. Every game here is a day at her stall: how she listens, how she learns from her mistakes, how she writes her order slips, and how she copes with the festival rush, when three trains pull in at once.</p>
+<div class="tale"><svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><h2>Meet Kiran</h2>
+<p>Kiran runs a chai stall on platform 1 of a busy railway junction, where passengers from every corner of India stop for a cup. Kiran is famous for one trick: finishing your order before you have finished saying it. “One strong tea, less…” “…sugar!” A language model does exactly what Kiran does: it guesses the next word. Every game here is a day at Kiran’s stall: how Kiran listens, learns from mistakes, writes order slips, and copes with the festival rush, when three trains pull in at once.</p>
 <details><summary>The story across all 28 lectures</summary><ol id="storymap"></ol></details></div></div>
 <p class="intro">One game for each lecture. Each game has a few levels; finish a level to earn up to three stars, and read what the level was teaching. Your progress is saved in this browser.</p>
 <div id="units"></div>
@@ -179,7 +179,7 @@ header .sp{flex:1}
 /* ---------------- framework ---------------- */
 const GAMES = [];
 const UNITS = [{"n": 1, "title": "Unit 1 · The transformer"}, {"n": 2, "title": "Unit 2 · Training and alignment"}, {"n": 3, "title": "Unit 3 · Tokens and data"}, {"n": 4, "title": "Unit 4 · Positions and efficient attention"}, {"n": 5, "title": "Unit 5 · Compute, scaling and parallelism"}];
-const PLANNED = [{"lec": 1, "unit": 1, "title": "Logit Sculptor", "lecTitle": "Context, Softmax and Temperature", "story": "Asha’s pull towards each dish (scores) and how often she calls each one out (probabilities); her boldness is the temperature."}];
+const PLANNED = [{"lec": 1, "unit": 1, "title": "Logit Sculptor", "lecTitle": "Context, Softmax and Temperature", "story": "Kiran’s pull towards each dish (scores) and how often each one is called out (probabilities); boldness is the temperature."}];
 const SINGLE = "l01";
 const SVGNS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent){
@@ -234,6 +234,24 @@ function wrapText(t, s, n, lh){
   if (line) put(line);
   return k;
 }
+// plotting frame: maps data to board coordinates (optionally log axes)
+function plot(parent, x, y, w, h, x0, x1, y0, y1, o){
+  o = o || {};
+  const lx = v => o.xlog ? Math.log10(v) : v, ly = v => o.ylog ? Math.log10(v) : v;
+  const X = v => x + (lx(v) - lx(x0)) / (lx(x1) - lx(x0)) * w;
+  const Y = v => y + h - (ly(v) - ly(y0)) / (ly(y1) - ly(y0)) * h;
+  const xinv = px => { const t = lx(x0) + (px - x) / w * (lx(x1) - lx(x0)); return o.xlog ? Math.pow(10, t) : t; };
+  const yinv = py => { const t = ly(y0) + (y + h - py) / h * (ly(y1) - ly(y0)); return o.ylog ? Math.pow(10, t) : t; };
+  el('line', {x1: x, y1: y + h, x2: x + w, y2: y + h, class: 'lnm'}, parent);
+  el('line', {x1: x, y1: y, x2: x, y2: y + h, class: 'lnm'}, parent);
+  if (o.xlabel) el('text', {x: x + w / 2, y: y + h + 38, 'text-anchor': 'middle', 'font-size': 15, class: 'm', text: o.xlabel}, parent);
+  if (o.ylabel) el('text', {x: x + 4, y: y - 8, 'font-size': 15, class: 'm', text: o.ylabel}, parent);
+  const path = (pts, attrs) => el('path', Object.assign({d: pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), fill: 'none'}, attrs || {class: 'ln'}), parent);
+  return {X, Y, xinv, yinv, path};
+}
+function txt(parent, x, y, s, size, cls, anchor){ return el('text', {x, y, 'font-size': size || 18, class: cls || '', 'text-anchor': anchor || 'start', text: s}, parent); }
+// simple seeded random for repeatable boards
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function starsHTML(n){ return '<span class="stars">' + [0,1,2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('') + '</span>'; }
 
 let SAVE = {};
@@ -290,7 +308,7 @@ function openLevel(g, li){
   $('levels').innerHTML = g.levels.map((l, i) => `<button class="${i===li?'on':''}" data-i="${i}">Level ${i+1}: ${esc(l.name)} ${starsHTML(best(g.id, i))}</button>`).join('');
   $('goal').innerHTML = '<b>Goal.</b> ' + rich(L.goal);
   $('story').style.display = L.story ? '' : 'none';
-  $('story').innerHTML = L.story ? `<svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><span class="who">At Asha’s chai stall</span>${rich(L.story)}</div>` : '';
+  $('story').innerHTML = L.story ? `<svg class="glass" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 14h24l-3 30H11z" fill="#f4e7cf" stroke="#1F1F1C" stroke-width="2"/><path d="M10 24h20l-2 19H12z" fill="#b5793a"/><path d="M15 10c-2-3 2-5 0-8M21 10c-2-3 2-5 0-8M27 10c-2-3 2-5 0-8" fill="none" stroke="#9a948a" stroke-width="1.8" stroke-linecap="round"/></svg><div><span class="who">At Kiran’s chai stall</span>${rich(L.story)}</div>` : '';
   const svg = $('board'); svg.innerHTML = ''; arrowDefs(svg);
   const narrow = isNarrow();
   svg.setAttribute('viewBox', `0 0 ${narrow ? 400 : 800} ${L.height || 460}`);
@@ -309,8 +327,9 @@ function openLevel(g, li){
       const w = document.createElement('label');
       w.innerHTML = `<span>${rich(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val"></span>`;
       const inp = w.querySelector('input'), v = w.querySelector('.val');
-      const upd = () => { v.textContent = fmt(+inp.value, dp === undefined ? 2 : dp); fn(+inp.value); };
-      inp.addEventListener('input', upd); $('panel').appendChild(w); v.textContent = fmt(val, dp === undefined ? 2 : dp);
+      const disp = typeof dp === 'function' ? dp : x => fmt(x, dp === undefined ? 2 : dp);
+      const upd = () => { v.textContent = disp(+inp.value); fn(+inp.value); };
+      inp.addEventListener('input', upd); $('panel').appendChild(w); v.textContent = disp(val);
       return {get: () => +inp.value, set: x => { inp.value = x; upd(); }, el: inp};
     },
     win: (stars, msg) => {
@@ -322,7 +341,7 @@ function openLevel(g, li){
     },
     again: () => { done = false; }
   };
-  ctx.button('Start this level again', () => openLevel(g, li));
+  ctx.button('Start again', () => openLevel(g, li));
   if (L.hint) ctx.button('Hint', () => { $('hintbox').innerHTML = rich('Hint: ' + L.hint); });
   L.setup(ctx);
 }
@@ -364,15 +383,15 @@ GAMES.push({
   id: 'l01', lec: 1, title: 'Logit Sculptor',
   hook: 'Drag the scores and turn the temperature until the probabilities match the target.',
   levels: [
-    {story: "When a customer says “For breakfast I want…”, Asha feels a pull towards each dish: strong for dosa, weaker for samosa. Those pulls are the **scores**. How often she actually calls out each dish is the **probability**.", name: 'Shape the scores', goal: 'Drag the four scores so that the probabilities fill the dashed yellow outlines. Press **Lock in** when they match.',
+    {story: "When a customer says “For breakfast I want…”, Kiran feels a pull towards each dish: strong for dosa, weaker for samosa. Those pulls are the **scores**. How often Kiran actually calls out each dish is the **probability**.", name: 'Shape the scores', goal: 'Drag the four scores so that the probabilities fill the dashed yellow outlines. Press **Lock in** when they match.',
      hint: 'A score 1 higher means $e^1\\approx2.7$ times the probability. Start by putting dosa highest.',
      learn: 'Softmax turns **differences** between scores into **ratios** between probabilities: a gap of 1 in score is a factor of $e\\approx2.7$ in probability. Every score, even a negative one, gets a positive share.',
      setup: ctx => sculpt(ctx, {target: [0.5, 0.3, 0.15, 0.05], z: [0, 0, 0, 0], drag: true, T: 1})},
-    {story: "On a quiet afternoon Asha plays safe and always calls out the favourite: a **low temperature**. In the festival rush she gets adventurous and calls out anything: a **high temperature**. Her likes stay the same; only her boldness changes.", name: 'Only the dial', goal: 'The scores are fixed. Turn only the **temperature** until the probabilities fill the outlines.',
+    {story: "On a quiet afternoon Kiran plays safe and always calls out the favourite: a **low temperature**. In the festival rush Kiran gets adventurous and calls out anything: a **high temperature**. The likes stay the same; only the boldness changes.", name: 'Only the dial', goal: 'The scores are fixed. Turn only the **temperature** until the probabilities fill the outlines.',
      hint: 'The target is sharper than the probabilities at $T=1$, so you need a temperature below 1.',
      learn: 'Temperature divides every score before softmax. $T<1$ stretches the gaps (sharper, more predictable text); $T>1$ squeezes them (flatter, more surprising text). The **order** of the words never changes.',
      setup: ctx => sculpt(ctx, {target: softmax([2, 1.5, 0.5, -1].map(v => v / 0.6)), z: [2, 1.5, 0.5, -1], drag: false, T: 1, dial: true})},
-    {story: "Whether Asha is in a great mood (every pull a little stronger) or a grumpy one (every pull weaker), she ranks the dishes the same way and calls them out just as often. Only the **differences** between her pulls matter.", name: 'Below zero', goal: 'Match the outlines again, but this time **every score must be 0 or less**.',
+    {story: "Whether Kiran is in a great mood (every pull a little stronger) or a grumpy one (every pull weaker), the dishes are ranked the same way and called out just as often. Only the **differences** between the pulls matter.", name: 'Below zero', goal: 'Match the outlines again, but this time **every score must be 0 or less**.',
      hint: 'Match the shape first with any scores. Then lower all four by the same amount and watch the probabilities.',
      learn: 'Adding the same number to every score changes **nothing**: $e^{z+c}=e^c e^z$, and the $e^c$ cancels in the division. Only the gaps between scores matter, which is why models never need a "correct" zero point.',
      setup: ctx => sculpt(ctx, {target: [0.1, 0.2, 0.3, 0.4], z: [1, 1, 1, 1], drag: true, T: 1, neg: true})}
